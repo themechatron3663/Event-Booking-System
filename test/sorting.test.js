@@ -1,7 +1,6 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { mergeSort } from '../src/domain/mergeSort.js';
-
+import { test } from 'node:test';                          // leave as is
+import assert from 'node:assert/strict';                   // leave as is
+import { mergeSort } from '../src/domain/sorting.js';      // change this one
 test('sorts an unsorted array', () => {
   assert.deepEqual(mergeSort([5, 2, 9, 1, 3], (a, b) => a - b), [1, 2, 3, 5, 9]);
 });
