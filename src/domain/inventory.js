@@ -88,6 +88,49 @@ export function seatsLeft(store, eventId, tierId) {
   return tier.capacity - tier.sold;
 }
 
+export function publishEvent(store, eventId) {
+  const event = getEvent(store, eventId);
+  if (event.tiers.size === 0) {
+    throw new DomainError(ErrorCodes.INVALID_STATE, "Cannot publish an event with no ticket tiers");
+  }
+  event.status = "PUBLISHED";
+  return event;
+}
+
+export function unpublishEvent(store, eventId) {
+  const event = getEvent(store, eventId);
+  event.status = "DRAFT";
+  return event;
+}
+
+// Flat summaries for search: one row per event.
+export function listEventSummaries(store, { publishedOnly = true } = {}) {
+  const summaries = [];
+  for (const event of store.events.values()) {
+    if (publishedOnly && event.status !== "PUBLISHED") continue;
+
+    let cheapestPriceCents = null;
+    let seatsLeft = 0;
+    for (const tier of event.tiers.values()) {
+      if (cheapestPriceCents === null || tier.priceCents < cheapestPriceCents) {
+        cheapestPriceCents = tier.priceCents;
+      }
+      seatsLeft += tier.capacity - tier.sold;
+    }
+
+    summaries.push({
+      id: event.id,
+      title: event.title,
+      venue: event.venue,
+      city: event.city,
+      date: event.date,
+      cheapestPriceCents,
+      seatsLeft,
+    });
+  }
+  return summaries;
+}
+
 // ---------- bookings ----------
 
 export function bookTickets(store, { eventId, tierId, quantity, attendeeName }) {
