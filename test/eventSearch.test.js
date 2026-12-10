@@ -42,3 +42,13 @@ test('filterEvents: events with no tiers are left out of price filters only', ()
   const unpriced = filterEvents(withNoTier, {});
   assert.deepEqual(unpriced.map(e => e.id), ['e1', 'e2', 'e3', 'e4']);
 });
+
+test('filterEvents: a date-only "to" includes the whole day', () => {
+  const result = filterEvents(events, { to: '2026-12-05' });
+  assert.deepEqual(result.map(e => e.id), ['e1', 'e2']);
+});
+
+test('filterEvents: "from" is inclusive', () => {
+  const result = filterEvents(events, { from: '2026-12-12' });
+  assert.deepEqual(result.map(e => e.id), ['e3']);
+});
