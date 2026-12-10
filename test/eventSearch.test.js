@@ -25,3 +25,20 @@ test('filterEvents: text search also matches the venue', () => {
   const result = filterEvents(events, { q: 'eko' });
   assert.deepEqual(result.map(e => e.id), ['e3']);
 });
+
+test('filterEvents: maxPriceCents includes events at or under the limit', () => {
+  const result = filterEvents(events, { maxPriceCents: 500000 });
+  assert.deepEqual(result.map(e => e.id), ['e1', 'e3']);
+});
+
+test('filterEvents: events with no tiers are left out of price filters only', () => {
+  const noTier = { id: 'e4', title: 'Mystery Event', venue: 'TBA', city: 'Lagos',
+    date: '2026-12-20T10:00:00', cheapestPriceCents: null, seatsLeft: 0 };
+  const withNoTier = [...events, noTier];
+
+  const priced = filterEvents(withNoTier, { maxPriceCents: 1000000 });
+  assert.deepEqual(priced.map(e => e.id), ['e1', 'e2', 'e3']);
+
+  const unpriced = filterEvents(withNoTier, {});
+  assert.deepEqual(unpriced.map(e => e.id), ['e1', 'e2', 'e3', 'e4']);
+});
