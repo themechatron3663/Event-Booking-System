@@ -15,3 +15,13 @@ test('filterEvents: city matches whatever the capital letters', () => {
   const result = filterEvents(events, { city: 'lagos' });
   assert.deepEqual(result.map(e => e.id), ['e1', 'e3']);
 });
+
+test('filterEvents: text search matches the title, ignoring case', () => {
+  const result = filterEvents(events, { q: 'JAZZ' });
+  assert.deepEqual(result.map(e => e.id), ['e2']);
+});
+
+test('filterEvents: text search also matches the venue', () => {
+  const result = filterEvents(events, { q: 'eko' });
+  assert.deepEqual(result.map(e => e.id), ['e3']);
+});
