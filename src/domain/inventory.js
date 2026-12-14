@@ -160,7 +160,7 @@ export function bookTickets(store, { eventId, tierId, quantity, attendeeName }) 
     attendeeName: name,
     quantity,
     totalCents: quantity * tier.priceCents,
-    status: "CONFIRMED",
+    status: "PENDING",
   };
   tier.sold += quantity;
   store.bookingsByReference.set(reference, booking);
