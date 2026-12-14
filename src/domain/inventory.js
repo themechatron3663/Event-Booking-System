@@ -23,6 +23,13 @@ function requireInteger(value, field, min, max = Number.MAX_SAFE_INTEGER) {
   return value;
 }
 
+function requireDate(value, field) {
+  if (typeof value !== "string" || Number.isNaN(new Date(value).getTime())) {
+    throw new DomainError(ErrorCodes.VALIDATION, `${field} must be a valid date`);
+  }
+  return value;
+}
+
 function getEvent(store, eventId) {
   const event = store.events.get(eventId);
   if (!event) throw new DomainError(ErrorCodes.NOT_FOUND, `Event not found: ${eventId}`);
@@ -47,11 +54,20 @@ export function createStore() {
 
 // ---------- events and tiers ----------
 
-export function createEvent(store, { name }) {
-  const event = { id: newId(), name: requireText(name, "name"), tiers: new Map() };
+export function createEvent(store, { title, city, venue, date }) {
+  const event = {
+    id: newId(),
+    title: requireText(title, "title"),
+    city: requireText(city, "city"),
+    venue: requireText(venue, "venue"),
+    date: requireDate(date, "date"),
+    status: "DRAFT",
+    tiers: new Map(),
+  };
   store.events.set(event.id, event);
   return event;
 }
+
 
 // Money is whole cents. 500000 means 5,000.00, never 5000.0.
 export function addTier(store, eventId, { name, priceCents, capacity }) {
@@ -70,6 +86,49 @@ export function addTier(store, eventId, { name, priceCents, capacity }) {
 export function seatsLeft(store, eventId, tierId) {
   const tier = getTier(getEvent(store, eventId), tierId);
   return tier.capacity - tier.sold;
+}
+
+export function publishEvent(store, eventId) {
+  const event = getEvent(store, eventId);
+  if (event.tiers.size === 0) {
+    throw new DomainError(ErrorCodes.INVALID_STATE, "Cannot publish an event with no ticket tiers");
+  }
+  event.status = "PUBLISHED";
+  return event;
+}
+
+export function unpublishEvent(store, eventId) {
+  const event = getEvent(store, eventId);
+  event.status = "DRAFT";
+  return event;
+}
+
+// Flat summaries for search: one row per event.
+export function listEventSummaries(store, { publishedOnly = true } = {}) {
+  const summaries = [];
+  for (const event of store.events.values()) {
+    if (publishedOnly && event.status !== "PUBLISHED") continue;
+
+    let cheapestPriceCents = null;
+    let seatsLeft = 0;
+    for (const tier of event.tiers.values()) {
+      if (cheapestPriceCents === null || tier.priceCents < cheapestPriceCents) {
+        cheapestPriceCents = tier.priceCents;
+      }
+      seatsLeft += tier.capacity - tier.sold;
+    }
+
+    summaries.push({
+      id: event.id,
+      title: event.title,
+      venue: event.venue,
+      city: event.city,
+      date: event.date,
+      cheapestPriceCents,
+      seatsLeft,
+    });
+  }
+  return summaries;
 }
 
 // ---------- bookings ----------
@@ -101,7 +160,7 @@ export function bookTickets(store, { eventId, tierId, quantity, attendeeName }) 
     attendeeName: name,
     quantity,
     totalCents: quantity * tier.priceCents,
-    status: "CONFIRMED",
+    status: "PENDING",
   };
   tier.sold += quantity;
   store.bookingsByReference.set(reference, booking);

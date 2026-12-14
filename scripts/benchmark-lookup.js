@@ -12,7 +12,8 @@ const BOOKINGS = 200_000;
 const LOOKUPS = 500;
 
 const store = createStore();
-const event = createEvent(store, { name: 'Benchmark' });
+const event = createEvent(store, {
+  title: 'Benchmark', city: 'Lagos', venue: 'Benchmark Hall', date: '2026-12-05T17:00:00' });
 const tier = addTier(store, event.id, { name: 'General', priceCents: 0, capacity: BOOKINGS });
 
 const bookings = [];

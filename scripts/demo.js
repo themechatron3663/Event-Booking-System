@@ -15,8 +15,7 @@ import {
 import { DomainError } from '../src/domain/errors.js';
 
 const store = createStore();
-
-const event = createEvent(store, { name: 'Lagos Tech Meetup' });
+const event = createEvent(store, { title: 'Lagos Tech Meetup', city: 'Lagos', venue: 'Yaba Hub', date: '2026-12-05T17:00:00' });
 const tier = addTier(store, event.id, { name: 'General', priceCents: 500_000, capacity: 3 });
 console.log(`Created "${event.name}" with ${tier.capacity} seats in ${tier.name}.\n`);
 
