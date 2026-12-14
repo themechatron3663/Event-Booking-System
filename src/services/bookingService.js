@@ -9,40 +9,42 @@ export class BookingService {
 
   async createBooking({ userId, eventId, tierId, quantity }) {
     if (!userId || typeof userId !== 'string') {
-      throw Object.assign(new Error('User ID is required'), { code: 'VALIDATION_ERROR' });
+      throw Object.assign(new Error('User ID is required'), {
+        code: 'VALIDATION_ERROR'
+      });
     }
 
     if (!Number.isSafeInteger(quantity) || quantity < 1) {
-      throw Object.assign(new Error('Quantity must be a positive whole number'), { code: 'VALIDATION_ERROR' });
+      throw Object.assign(new Error('Quantity must be a positive whole number'), {
+        code: 'VALIDATION_ERROR'
+      });
     }
 
     const event = await this.repository.getEvent(eventId);
 
     if (!event || event.status !== 'published') {
-      throw Object.assign(new Error('Published event not found'), { code: 'NOT_FOUND' });
+      throw Object.assign(new Error('Published event not found'), {
+        code: 'NOT_FOUND'
+      });
     }
 
     const tier = await this.repository.getTier(tierId);
 
     if (!tier || tier.eventId !== eventId) {
-      throw Object.assign(new Error('Ticket tier not found'), { code: 'NOT_FOUND' });
+      throw Object.assign(new Error('Ticket tier not found'), {
+        code: 'NOT_FOUND'
+      });
     }
 
-    if (tier.available < quantity) {
-      throw Object.assign(new Error('Insufficient ticket inventory'), { code: 'INSUFFICIENT_INVENTORY' });
+    const priceKobo = tier.priceKobo ?? tier.priceCents;
+    const totalKobo = priceKobo * quantity;
+
+    if (!Number.isSafeInteger(priceKobo) || priceKobo < 0 ||
+        !Number.isSafeInteger(totalKobo)) {
+      throw Object.assign(new Error('Booking amount is invalid'), {
+        code: 'VALIDATION_ERROR'
+      });
     }
-
-    const totalKobo = tier.priceCents * quantity;
-
-    if (!Number.isSafeInteger(totalKobo)) {
-      throw Object.assign(new Error('Booking amount is invalid'), { code: 'VALIDATION_ERROR' });
-    }
-
-    tier.available -= quantity;
-    event.seatsLeft -= quantity;
-
-    await this.repository.saveTier(tier);
-    await this.repository.saveEvent(event);
 
     const booking = {
       reference: `BK-${randomUUID()}`,
@@ -56,6 +58,22 @@ export class BookingService {
       payment: null
     };
 
+    if (typeof this.repository.createBookingAtomic === 'function') {
+      return this.repository.createBookingAtomic(booking);
+    }
+
+    if (tier.available < quantity) {
+      throw Object.assign(new Error('Insufficient ticket inventory'), {
+        code: 'INSUFFICIENT_INVENTORY'
+      });
+    }
+
+    tier.available -= quantity;
+    event.seatsLeft -= quantity;
+
+    await this.repository.saveTier(tier);
+    await this.repository.saveEvent(event);
+
     return this.repository.saveBooking(booking);
   }
 
@@ -63,11 +81,15 @@ export class BookingService {
     const booking = await this.repository.getBooking(reference);
 
     if (!booking) {
-      throw Object.assign(new Error('Booking not found'), { code: 'NOT_FOUND' });
+      throw Object.assign(new Error('Booking not found'), {
+        code: 'NOT_FOUND'
+      });
     }
 
     if (booking.userId !== userId) {
-      throw Object.assign(new Error('You cannot pay for another user booking'), { code: 'FORBIDDEN' });
+      throw Object.assign(new Error('You cannot pay for another user booking'), {
+        code: 'FORBIDDEN'
+      });
     }
 
     assertTransition(booking.status, 'paid');
@@ -84,7 +106,6 @@ export class BookingService {
       };
 
       await this.repository.saveBooking(booking);
-
       return booking;
     }
 
@@ -99,14 +120,22 @@ export class BookingService {
     const booking = await this.repository.getBooking(reference);
 
     if (!booking) {
-      throw Object.assign(new Error('Booking not found'), { code: 'NOT_FOUND' });
+      throw Object.assign(new Error('Booking not found'), {
+        code: 'NOT_FOUND'
+      });
     }
 
     if (booking.userId !== userId) {
-      throw Object.assign(new Error('You cannot cancel another user booking'), { code: 'FORBIDDEN' });
+      throw Object.assign(new Error('You cannot cancel another user booking'), {
+        code: 'FORBIDDEN'
+      });
     }
 
     assertTransition(booking.status, 'cancelled');
+
+    if (typeof this.repository.cancelBookingAtomic === 'function') {
+      return this.repository.cancelBookingAtomic(reference);
+    }
 
     const tier = await this.repository.getTier(booking.tierId);
     const event = await this.repository.getEvent(booking.eventId);

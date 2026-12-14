@@ -42,6 +42,7 @@ function errorResult(error) {
     VALIDATION_ERROR: 400,
     INVALID_TRANSITION: 400,
     INSUFFICIENT_INVENTORY: 409,
+    SOLD_OUT: 409,
     NOT_FOUND: 404,
     FORBIDDEN: 403
   }[error.code] ?? 500;
@@ -237,3 +238,4 @@ export function createApp(options = {}) {
   server.repository = repository;
   return server;
 }
+
