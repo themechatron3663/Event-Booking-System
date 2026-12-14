@@ -33,3 +33,61 @@ The existing automated test suite and the new Build 4 integration test were exec
 
 ### Limitations
 The repository is in-memory and the payment gateway is a mock implementation. Further validation of currency units and API documentation routes remains necessary.
+
+# AI DEVELOPMENT LOG — BUILD 4
+
+## Build 4: Event-to-Booking API Lifecycle
+
+### AI Assistance
+AI was used to support the implementation and review of the event-to-booking API lifecycle.
+
+### Main Development Tasks
+- Connected event management to the booking workflow.
+- Implemented and tested the HTTP API lifecycle.
+- Reviewed event creation, ticket tiers, publishing and booking operations.
+- Tested booking validation, inventory handling and booking references.
+
+### Verification
+- Ran the automated Node.js test suite.
+- Build 4 API lifecycle integration test passed.
+- Existing tests passed: 68 tests, 0 failures.
+
+### Developer Review
+The implementation was tested against the project requirements. AI-generated suggestions were reviewed and integrated into the project rather than accepted without verification.
+
+---
+
+# AI DEVELOPMENT LOG — BUILD 5
+
+## Build 5: SQLite Persistence and Atomic Inventory Management
+
+### AI Assistance
+AI assisted with the database architecture, SQLite repository implementation, persistence integration and concurrency testing.
+
+### Main Development Tasks
+- Implemented the SQLite database schema.
+- Added database connection and initialization logic.
+- Implemented the SQLite repository.
+- Integrated persistent storage into the production server.
+- Implemented atomic ticket inventory reservation.
+- Added SOLD_OUT error handling with HTTP 409.
+- Created database seed and overselling demonstration scripts.
+- Added an automated concurrency regression test.
+
+### Important Technical Review
+The ticket-tier repository was adjusted to map the existing service's quantity field to the database capacity field.
+
+The SOLD_OUT error was also added to the HTTP error mapping to ensure that unavailable inventory returns HTTP 409 Conflict.
+
+### Verification Results
+- Automated test suite: 69 passed, 0 failed.
+- Overselling demonstration: 50 booking attempts.
+- Successful bookings: 1.
+- SOLD_OUT rejections: 49.
+- Tickets sold: 1.
+- Tickets remaining: 0.
+- Database seed script: successful.
+
+### Developer Review
+The SQLite implementation and concurrency protection were verified using automated tests. The final-ticket test confirms that inventory cannot be oversold through competing booking attempts.
+
