@@ -15,3 +15,21 @@ Mistakes the AI made, how I caught them, and how they were fixed.
 - **What was wrong:** `docs/build-2.md` specifies `src/domain/sorting.js`. The AI chose a name before the spec was read.
 - **Fix:** Renamed both files with `git mv` and updated the import in the test.
 - **Lesson:** Read the build spec for file names before creating files.
+## Build 4 — REST API Implementation
+
+### AI assistance
+AI assistance was used to support the implementation of the in-memory repository, event and booking services, mock payment gateway, HTTP endpoints, OpenAPI documentation and integration testing.
+
+### Development and debugging
+- Implemented event creation, ticket tier creation and event publishing.
+- Implemented booking creation, payment and cancellation endpoints.
+- Added ownership checks and booking state-transition validation.
+- Added an HTTP integration test for the event-to-booking lifecycle.
+- Debugged a failing integration test caused by the API response being nested under a data property. Corrected the test response handling.
+- Verified that the integration test passed after the correction.
+
+### Testing
+The existing automated test suite and the new Build 4 integration test were executed using Node.js built-in test runner. Final full-suite results must be taken from the latest npm test execution.
+
+### Limitations
+The repository is in-memory and the payment gateway is a mock implementation. Further validation of currency units and API documentation routes remains necessary.
